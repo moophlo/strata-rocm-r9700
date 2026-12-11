@@ -5,6 +5,15 @@ digest after publication. Model: the existing AtomicChat uncensored 1017
 GSQ-RCO IQ2_XXS mixed weights, revision 4f1d2f730cff977961db81789e81bfc0d3e6dd2e.
 Both weight directories remain read-only and old weights are retained.
 
+Published image: `moophlo/strata-rocm-r9700:maya-dsv41-build-af4d9181ecc8`.
+The Deployment pins index digest
+`sha256:c6d777f5aee217b2fed186ff7619ca7708f2549423ed316ea852cff983b2e40d`.
+[GitHub Actions run 48832561948](https://github.com/moophlo/strata-rocm-r9700/actions/runs/48832561948)
+compiled the native engine, passed the offline image tests, published to Docker
+Hub, and verified that the published amd64 image configuration matches the
+tested image. The registry digest and source labels were also read back
+independently before cutover.
+
 The runtime preserves context 524288, four conversation slots, five experts per
 token, 24 CPU workers, 32 CPU quota, 54 GiB RAM limit, 44 GB expert RAM store,
 DS4_STREAM=1 and DSpark with at most two drafts at confidence 0.65. The R9700
