@@ -43,7 +43,7 @@ with tempfile.TemporaryFile(mode='w+') as log:
         req = urllib.request.Request('http://127.0.0.1:8080/v1/models', headers=headers)
         models = json.load(urllib.request.urlopen(req, timeout=5))
         body = {'model': models['data'][0]['id'], 'messages': [{'role': 'user', 'content': 'ping'}],
-                'max_tokens': 16, 'stream': False}
+                'max_tokens': 16, 'stream': False, 'chat_template_kwargs': {'enable_thinking': False}}
         req = urllib.request.Request('http://127.0.0.1:8080/v1/chat/completions',
                                      data=json.dumps(body).encode(), headers=headers)
         answer = json.load(urllib.request.urlopen(req, timeout=10))

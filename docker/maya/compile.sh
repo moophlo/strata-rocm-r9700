@@ -3,7 +3,6 @@ set -euo pipefail
 export PATH=/opt/rocm/bin:/opt/rocm/llvm/bin:$PATH
 [[ "$MAYA_COMMIT" =~ ^[0-9a-f]{40}$ ]]
 [[ "$LLAMA_COMMIT" =~ ^[0-9a-f]{40}$ ]]
-[[ "$PACKAGING_COMMIT" =~ ^[0-9a-f]{40}$ ]]
 [[ "$BUILD_JOBS" =~ ^[1-8]$ ]]
 cmake -S /work/src -B /work/build -G Ninja \
   -DCMAKE_BUILD_TYPE=Release \
@@ -26,7 +25,7 @@ PYTHONPATH=/opt/maya/python-deps python3 -m pip freeze --path /opt/maya/python-d
 python3 - <<'PY'
 import json, os
 from pathlib import Path
-data = {k.lower(): os.environ[k] for k in ('MAYA_COMMIT', 'MAYA_VERSION', 'LLAMA_COMMIT', 'PACKAGING_COMMIT')}
+data = {k.lower(): os.environ[k] for k in ('MAYA_COMMIT', 'MAYA_VERSION', 'LLAMA_COMMIT')}
 data.update(version=data['maya_version'], backend='hip', hip_arch='gfx1201', portable_cpu=True)
 text = json.dumps(data, indent=2) + '\n'
 Path('/opt/maya/BUILD.json').write_text(text)

@@ -15,7 +15,6 @@ COPY docker/maya/compile.sh /bootstrap/compile.sh
 ARG MAYA_COMMIT=c3aeeefda94ff1d4ec260a31fb99093417494b83
 ARG MAYA_VERSION=1.2.12
 ARG LLAMA_COMMIT=3cf03257f219afbe7334045ff7c6a06ac68c627d
-ARG PACKAGING_COMMIT
 ARG BUILD_JOBS=4
 RUN bash /bootstrap/compile.sh
 
@@ -40,6 +39,16 @@ ENV PYTHONUNBUFFERED=1 \
     SOURCE_PACK=/data/Strata-data/packs/deepseek-v4.1-flash-ist-das-2.00bpw
 COPY --from=builder /opt/maya/ /opt/maya/
 COPY docker/maya/runtime/ /opt/maya/runtime/
+RUN /usr/bin/python3 - <<'PY'
+import json, os, re
+from pathlib import Path
+commit = os.environ['PACKAGING_COMMIT']
+assert re.fullmatch(r'[0-9a-f]{40}', commit)
+for path in (Path('/opt/maya/BUILD.json'), Path('/opt/maya/bin/BUILD.json')):
+    data = json.loads(path.read_text())
+    data['packaging_commit'] = commit
+    path.write_text(json.dumps(data, indent=2) + '\n')
+PY
 RUN cd /opt/maya && sha256sum bin/* runtime/*.py > SHA256SUMS \
     && /usr/bin/python3 -m compileall -q runtime
 WORKDIR /opt/maya/source
