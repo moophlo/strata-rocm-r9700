@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: maya-dsv41
+  namespace: vllm
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: maya-dsv41
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

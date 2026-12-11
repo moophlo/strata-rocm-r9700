@@ -1,0 +1,28 @@
+# Stable names used by the local dashboard and llm.mufloland.it Ingress.
+apiVersion: v1
+kind: Service
+metadata:
+  name: strata-dsv41-trial
+  namespace: vllm
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: maya-dsv41
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: strata-orca-trial
+  namespace: vllm
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: maya-dsv41
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

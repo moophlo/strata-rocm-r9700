@@ -1,0 +1,14 @@
+**
+!Dockerfile.maya
+!Dockerfile.maya.dockerignore
+!docker/
+!docker/maya/
+!docker/maya/**
+!maya-upstream/
+!maya-upstream/**
+!llama-maya/
+!llama-maya/**
+**/.git
+**/__pycache__
+**/*.gguf
+**/*.safetensors

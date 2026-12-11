@@ -1,0 +1,49 @@
+# syntax=docker/dockerfile:1
+# Source compilation takes place exclusively in GitHub Actions.
+ARG ROCM_IMAGE=docker.io/rocm/dev-ubuntu-24.04@sha256:3db551c4e1229aac1857ac44fcb6141bb749f41348eb572452f11279153c13c3
+FROM ${ROCM_IMAGE} AS builder
+ENV DEBIAN_FRONTEND=noninteractive PYTHONUNBUFFERED=1
+RUN apt-get update && apt-get install -y --no-install-recommends \
+      build-essential ca-certificates cmake ninja-build python3 python3-pip libnuma-dev \
+    && rm -rf /var/lib/apt/lists/*
+COPY docker/maya/requirements.lock /bootstrap/requirements.lock
+RUN python3 -m pip install --break-system-packages --no-cache-dir \
+      --target /opt/maya/python-deps -r /bootstrap/requirements.lock
+COPY maya-upstream/ /work/src/
+COPY llama-maya/ /work/llama/
+COPY docker/maya/compile.sh /bootstrap/compile.sh
+ARG MAYA_COMMIT=c3aeeefda94ff1d4ec260a31fb99093417494b83
+ARG MAYA_VERSION=1.2.12
+ARG LLAMA_COMMIT=3cf03257f219afbe7334045ff7c6a06ac68c627d
+ARG PACKAGING_COMMIT
+ARG BUILD_JOBS=4
+RUN bash /bootstrap/compile.sh
+
+# Use the exact ROCm runtime that passed the R9700 comparison.
+FROM ${ROCM_IMAGE} AS runtime
+ARG MAYA_COMMIT=c3aeeefda94ff1d4ec260a31fb99093417494b83
+ARG MAYA_VERSION=1.2.12
+ARG PACKAGING_COMMIT
+LABEL org.opencontainers.image.title="Project Maya DeepSeek ROCm R9700" \
+      org.opencontainers.image.source="https://github.com/moophlo/strata-rocm-r9700" \
+      org.opencontainers.image.revision="${PACKAGING_COMMIT}" \
+      org.opencontainers.image.version="${MAYA_VERSION}" \
+      ai.maya.upstream="${MAYA_COMMIT}" \
+      ai.strata.variant="maya-dsv41" \
+      ai.strata.gpu.arch="gfx1201"
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/opt/maya/python-deps:/opt/maya/source:/opt/maya/source/tools:/opt/maya/source/third_party/llama.cpp/gguf-py \
+    PORT=8080 CONTEXT=524288 PARALLEL=4 CPU_THREADS=24 EXPERTS=5 \
+    PREFILL_CHUNK=32768 SSD_CACHE_GB=44 RESERVE_MIB=900 VISION=on \
+    DS4_STREAM=1 DS4_DSPARK_MAX=2 DSPARK_CONF=0.65 \
+    HIP_VISIBLE_DEVICES=0 STATE_DIR=/state \
+    SOURCE_PACK=/data/Strata-data/packs/deepseek-v4.1-flash-ist-das-2.00bpw
+COPY --from=builder /opt/maya/ /opt/maya/
+COPY docker/maya/runtime/ /opt/maya/runtime/
+RUN cd /opt/maya && sha256sum bin/* runtime/*.py > SHA256SUMS \
+    && /usr/bin/python3 -m compileall -q runtime
+WORKDIR /opt/maya/source
+EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=5s --start-period=600s --retries=3 \
+  CMD /usr/bin/python3 /opt/maya/runtime/readiness.py
+ENTRYPOINT ["/usr/bin/python3", "/opt/maya/runtime/entrypoint.py"]
