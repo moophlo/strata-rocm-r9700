@@ -16,16 +16,16 @@ and hashes, dynamic libraries, Python imports, and the authenticated OpenAI
 frontend in mock mode. It then publishes through the same Buildx cache with
 provenance and SBOM. The registry check requires the published amd64 image
 configuration to match the one tested before publication.
-The named Buildx builder retains its cache on this persistent runner. Packaging
-revision metadata is written after native compilation so a runtime-only change
-can reuse the pinned engine build.
+The `maya-dsv41-buildcache` registry cache retains native build layers across
+ephemeral ARC runners. Packaging revision metadata is written after native
+compilation so a runtime-only change can reuse the pinned engine build.
 
 Docker Hub repository: `moophlo/strata-rocm-r9700`.
 Tags: `maya-dsv41`, `maya-dsv41-v1.2.12`, `maya-dsv41-src-<Maya SHA>`, and
 `maya-dsv41-build-<packaging SHA>`. Production is pinned by registry digest.
 
 The image includes all executables, the Python frontend, dependencies and GPU
-guard. No executable is loaded from a host volume; there is no runtime compiler
+guard. No executable is loaded from a host volume; there is no runtime compilation
 or model download step. `/data` and `/source` contain the existing weights and
 are mounted read-only. `/state` contains a private copy of pack metadata,
 tokenizer, expert profile, session cache, configuration and logs. Learning updates
