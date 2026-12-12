@@ -114,8 +114,11 @@ interattivo o da `maya.sh`, quindi una calibrazione completa del wrapper non
 parte automaticamente a ogni riavvio. I meccanismi interni del motore restano attivi.
 
 I tre draft non rendono obbligatorio ricreare il profilo o cancellare le cache.
-Un'ulteriore prova mirata dei thread CPU mantenendo fissi MAX 3 e CUM 0,35 può
-essere utile: il costo delle finestre di verifica è diverso e l'ottimo dei thread
-non è garantito identico. Il vecchio test della selezione CPU automatica non
-sostituisce un nuovo confronto tra 24, 18 e 12 worker con questa configurazione.
-È un esperimento separato, non ancora eseguito né necessario per adottare B.
+La successiva [calibrazione CPU ufficiale](OFFICIAL-CPU-CALIBRATION.md), con
+MAX 3 e CUM 0,35 fissi, conferma 24 worker. Il tool ha misurato 24 e 18 thread;
+12 thread e una nuova baseline a 24 sono stati verificati separatamente con
+le stesse funzioni ufficiali. Sul banco del tool, 18 thread perdono il 2,07%
+di decode e guadagnano lo 0,26% di prefill; 12 thread perdono il 6,77% di decode.
+I token/s di quel banco da 128 token restano distinti dal benchmark pubblico
+da 1024 token. Dopo il ripristino, quest'ultimo ha dato 30,5 / 30,0 token/s
+nelle due ripetizioni calde. La configurazione stabile resta invariata.

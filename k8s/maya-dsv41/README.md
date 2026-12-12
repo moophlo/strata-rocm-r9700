@@ -28,6 +28,8 @@ confidence 0.35 and per-draft confidence 0.65. The user accepted it after the
 aggregate throughput improved by 1.30%, while uncached prefill changed by -0.12%.
 The single-request advantage repeated in both comparison orders. These are
 measurements on the specified workloads, not a general performance guarantee.
+The subsequent [official CPU calibration](OFFICIAL-CPU-CALIBRATION.md), with
+those DSpark settings fixed, retained 24 workers; 18 and 12 did not improve decode.
 
 The earlier [controlled runtime calibration](CALIBRATION.md) used the old
 two-draft reference. Its mixed chat/code/tool score is historical and does not
