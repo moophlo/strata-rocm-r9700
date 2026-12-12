@@ -20,6 +20,12 @@ DS4_STREAM=1 and DSpark with at most two drafts at confidence 0.65. The R9700
 resource is product-specific; its expected PCI address is 0000:03:00.0.
 ComfyUI keeps the RX7900XT and CPU Turbo remains disabled.
 
+The [controlled runtime calibration](CALIBRATION.md) retained these defaults.
+Parallel quantization, cost-aware drafting, three draft proposals, LFU storage,
+and native CPU auto-selection did not produce the required improvement on the
+fixed chat/code/tool bank. The repeatable driver lives in
+[`scripts/maya-calibration`](../../scripts/maya-calibration/README.md).
+
 `maya-dsv41` is the new Deployment and its private Service. Two legacy Services
 keep their existing names and ports: `strata-orca-trial`, used by the
 llm.mufloland.it Ingress, and `strata-dsv41-trial`, used by the local dashboard.
