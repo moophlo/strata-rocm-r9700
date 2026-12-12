@@ -1,8 +1,48 @@
 # Calibrazione Maya: baseline mantenuta
 
-Le prove aggiuntive non hanno raggiunto la soglia del 5% per cambiare il default.
+Sul banco misto di calibrazione le prove aggiuntive non hanno raggiunto la soglia
+del 5% per cambiare il default. I suoi token/s non sostituiscono il benchmark
+originale da 1024 token; la verifica confrontabile è riportata sotto.
 La configurazione del deployment rimane quella pubblicata dalla pipeline GitHub Actions:
 DSpark acceso, massimo 2 draft, confidence 0.65, cache LRU e 24 worker CPU.
+
+## Verifica con il benchmark originale
+
+I 19,98 token/s sono il risultato del banco misto di calibrazione (12 prompt,
+media armonica chat/codice/tool, cap 192, temperatura 1 e thinking high per la chat).
+Non costituiscono una misura direttamente confrontabile con il precedente test
+su una singola risposta da 1024 token, temperatura 0 e thinking disabilitato.
+Il riepilogo precedente li presentava in modo ambiguo come velocità attuale.
+
+La verifica sul deployment attuale ha riutilizzato i payload originali byte per
+byte, con SHA normalizzato identico nei risultati, senza modifiche o riavvii.
+
+| Misura | Prova Maya iniziale | Immagine pubblicata prima della calibrazione | Verifica attuale |
+| --- | ---: | ---: | ---: |
+| Decode, ripetizioni da 1024 token | 30,2 / 30,1 | 28,2 (una ripetizione) | 28,6 / 29,0 |
+| Prefill, 9559 token senza riuso KV | 741,6 | non rimisurato separatamente | 757,9 |
+
+Il primo passaggio attuale ha dato 25,8 token/s; aveva già 71/72 token di prompt
+in cache, perciò non viene definito una prova a cache fredda. Le due ripetizioni
+successive hanno mediana 28,8 token/s. Tutti e tre hanno generato 1024 token,
+senza reasoning emesso e con una sola richiesta attiva rilevata.
+
+Il prefill ha letto tutti i 9559 token (0 cached) e restituito esattamente
+`NEBULA-7429-ORO`. Configurazione identica al deployment precedente alla
+calibrazione, Turbo spento, massimo CPU rilevato 74 °C durante la verifica.
+
+Questi dati non indicano una discesa a 19,98 sul test originale. Non dimostrano
+nemmeno un guadagno nuovo del tuning: non è stata applicata alcuna flag candidata.
+Il confronto iniziale era sul trial Maya; l'immagine poi pubblicata aveva già
+misurato 28,2 token/s prima della calibrazione. Restano poche ripetizioni su un
+nodo condiviso, senza fissare il profilo e tutte le cache come nel trial isolato.
+
+Le conclusioni sulle flag della calibrazione valgono per quel banco misto:
+non dimostrano che nessuna flag possa migliorare il precedente carico da 1024 token.
+Un'ulteriore ottimizzazione di quel carico deve usarlo come metrica principale,
+con il prefill lungo e i controlli funzionali mantenuti come verifiche separate.
+
+Evidenze della verifica: `/home/muflo/.local/state/strata-tests/maya-tuning-20261212-043144/original-protocol-recheck-20261212-043742`.
 
 ## Confronto di generazione
 
@@ -12,7 +52,7 @@ greedy di codice da 1024 token, che usava prompt e sampling diversi.
 
 | Configurazione | Chat | Codice | Tool | Combinato | Delta |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Attuale: DSpark 2, LRU, 24 core | 19.46 | 19.01 | 21.67 | 19.98 | +0.00% |
+| Riferimento del banco misto: DSpark 2, LRU, 24 core | 19.46 | 19.01 | 21.67 | 19.98 | +0.00% |
 | DSpark disabilitato | 19.45 | 16.89 | 19.02 | 18.38 | -8.01% |
 | Quantizzazione parallela | 19.27 | 18.79 | 21.48 | 19.78 | -1.00% |
 | Scheduling per costo dei draft | 18.68 | 18.08 | 21.84 | 19.40 | -2.90% |
