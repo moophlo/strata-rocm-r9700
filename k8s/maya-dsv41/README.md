@@ -16,7 +16,8 @@ independently before cutover.
 
 The runtime preserves context 524288, four conversation slots, five experts per
 token, 24 CPU workers, 32 CPU quota, 54 GiB RAM limit, 44 GB expert RAM store,
-DS4_STREAM=1 and DSpark with at most two drafts at confidence 0.65. The R9700
+DS4_STREAM=1 and DSpark with at most three drafts, per-draft confidence 0.65,
+and cumulative confidence 0.35. The R9700
 resource is product-specific; its expected PCI address is 0000:03:00.0.
 ComfyUI keeps the RX7900XT and CPU Turbo remains disabled.
 
@@ -29,8 +30,9 @@ fixed chat/code/tool bank. The repeatable driver lives in
 A separate [RDNA4 calibration](RDNA4-CALIBRATION.md) uses the original 1024-token
 decode and 9559-token uncached prefill payloads. Three drafts with cumulative
 confidence 0.35 reached 31.4 versus 30.05 decode tokens/s (+4.49%), below the 5%
-promotion threshold. The tested defaults remain unchanged; no image rebuild
-or runtime manifest change was needed.
+promotion threshold used for that screening. The user subsequently accepted
+that smaller gain: the [three-draft promotion](DRAFT3-PROMOTION.md) enables the
+variant after code, tool and concurrency checks, without rebuilding the image.
 
 `maya-dsv41` is the new Deployment and its private Service. Two legacy Services
 keep their existing names and ports: `strata-orca-trial`, used by the

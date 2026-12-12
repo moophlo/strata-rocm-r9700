@@ -1,5 +1,9 @@
 # Test Maya RDNA 4 sui benchmark originali
 
+**Stato successivo:** l'utente ha accettato il guadagno del 4,49% e richiesto
+l'applicazione della variante. Vedi la [promozione a tre draft](DRAFT3-PROMOTION.md).
+I risultati e la decisione iniziale riportati sotto restano il resoconto della calibrazione.
+
 La variante più veloce nel decode caldo è `MAYA_DS4_DSPARK_CUM=0.35` con
 `DS4_DSPARK_MAX=3`: 31,4 token/s contro 30,05 della baseline (+4,49%).
 Il prefill resta quasi invariato. Il guadagno non supera la soglia del 5% fissata

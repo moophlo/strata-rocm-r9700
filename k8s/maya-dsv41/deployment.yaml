@@ -71,13 +71,15 @@ spec:
             - name: DS4_STREAM
               value: '1'
             - name: DS4_DSPARK_MAX
-              value: '2'
+              value: '3'
             - name: DSPARK_CONF
               value: '0.65'
             - name: GPU_SELF_TEST
               value: '1'
             - name: PROFILE_READONLY
               value: '0'
+            - name: MAYA_DS4_DSPARK_CUM
+              value: '0.35'
           ports:
             - name: http
               containerPort: 8080

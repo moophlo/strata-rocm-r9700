@@ -61,3 +61,15 @@ Keep context 524288, parallel 4, five experts, CPU workers 24, CPU quota 32,
 changes only the whitelisted runtime flags, encoded in the deployment source
 once end-to-end checks pass. Native/image changes must use GitHub Actions and
 Docker Hub, as in the existing release process.
+
+## Explicit promotion below the screening threshold
+
+The user accepted the measured 4.49% gain for cumulative 0.35 with three drafts.
+`promote.py --report <prepared-report>` applies only those two named environment
+variables and restores `deployment-before.json` if code, tools, API or the C4
+regression check fails. The prepared report contains the clean live backup,
+`candidate-deployment.json`, and `promotion-plan.json` naming the prior C4
+baseline. It reuses this driver's exact acceptance cases and included API helper.
+See [the promotion record](../../k8s/maya-dsv41/DRAFT3-PROMOTION.md) for the accepted
+tradeoff, measurements and rollback. It is an explicit user choice, not a change
+to the original calibration's promotion rule.
