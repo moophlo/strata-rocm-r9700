@@ -26,6 +26,12 @@ and native CPU auto-selection did not produce the required improvement on the
 fixed chat/code/tool bank. The repeatable driver lives in
 [`scripts/maya-calibration`](../../scripts/maya-calibration/README.md).
 
+A separate [RDNA4 calibration](RDNA4-CALIBRATION.md) uses the original 1024-token
+decode and 9559-token uncached prefill payloads. Three drafts with cumulative
+confidence 0.35 reached 31.4 versus 30.05 decode tokens/s (+4.49%), below the 5%
+promotion threshold. The tested defaults remain unchanged; no image rebuild
+or runtime manifest change was needed.
+
 `maya-dsv41` is the new Deployment and its private Service. Two legacy Services
 keep their existing names and ports: `strata-orca-trial`, used by the
 llm.mufloland.it Ingress, and `strata-dsv41-trial`, used by the local dashboard.
