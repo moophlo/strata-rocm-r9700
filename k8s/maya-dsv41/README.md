@@ -21,18 +21,27 @@ and cumulative confidence 0.35. The R9700
 resource is product-specific; its expected PCI address is 0000:03:00.0.
 ComfyUI keeps the RX7900XT and CPU Turbo remains disabled.
 
-The [controlled runtime calibration](CALIBRATION.md) retained these defaults.
-Parallel quantization, cost-aware drafting, three draft proposals, LFU storage,
-and native CPU auto-selection did not produce the required improvement on the
-fixed chat/code/tool bank. The repeatable driver lives in
+The **current stable configuration** is three draft proposals with cumulative
+confidence 0.35 and per-draft confidence 0.65. The user accepted it after the
+[matched ABBA comparison](STABLE-CONFIGURATION.md): warm decode improved by
+6.10% directly in the Pod and 6.54% through the public endpoint; four-request
+aggregate throughput improved by 1.30%, while uncached prefill changed by -0.12%.
+The single-request advantage repeated in both comparison orders. These are
+measurements on the specified workloads, not a general performance guarantee.
+
+The earlier [controlled runtime calibration](CALIBRATION.md) used the old
+two-draft reference. Its mixed chat/code/tool score is historical and does not
+replace the original 1024-token benchmark. The repeatable driver lives in
 [`scripts/maya-calibration`](../../scripts/maya-calibration/README.md).
 
 A separate [RDNA4 calibration](RDNA4-CALIBRATION.md) uses the original 1024-token
 decode and 9559-token uncached prefill payloads. Three drafts with cumulative
 confidence 0.35 reached 31.4 versus 30.05 decode tokens/s (+4.49%), below the 5%
-promotion threshold used for that screening. The user subsequently accepted
-that smaller gain: the [three-draft promotion](DRAFT3-PROMOTION.md) enables the
-variant after code, tool and concurrency checks, without rebuilding the image.
+promotion threshold used for that screening. The [initial three-draft
+promotion](DRAFT3-PROMOTION.md) records that rollout and its short checks. The
+later matched comparison resolved the inconsistent comparison conditions and
+supports the stable choice above. No image rebuild or additional restart is
+needed to adopt the already active settings.
 
 `maya-dsv41` is the new Deployment and its private Service. Two legacy Services
 keep their existing names and ports: `strata-orca-trial`, used by the

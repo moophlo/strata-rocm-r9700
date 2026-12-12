@@ -70,6 +70,8 @@ spec:
               value: 'on'
             - name: DS4_STREAM
               value: '1'
+            # Stable DSpark settings, confirmed by the matched ABBA comparison.
+            # See STABLE-CONFIGURATION.md for measurements and calibration scope.
             - name: DS4_DSPARK_MAX
               value: '3'
             - name: DSPARK_CONF

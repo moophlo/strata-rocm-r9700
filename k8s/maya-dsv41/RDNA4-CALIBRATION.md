@@ -1,5 +1,10 @@
 # Test Maya RDNA 4 sui benchmark originali
 
+**Configurazione stabile attuale:** tre draft e soglia cumulativa 0,35,
+confermati dal successivo confronto ABBA e accettati dall'utente. Vedi
+[configurazione stabile](STABLE-CONFIGURATION.md). Le misure sotto restano
+il resoconto della ricerca iniziale.
+
 **Stato successivo:** l'utente ha accettato il guadagno del 4,49% e richiesto
 l'applicazione della variante. Vedi la [promozione a tre draft](DRAFT3-PROMOTION.md).
 I risultati e la decisione iniziale riportati sotto restano il resoconto della calibrazione.

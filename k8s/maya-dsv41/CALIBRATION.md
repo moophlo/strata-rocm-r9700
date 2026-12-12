@@ -1,5 +1,9 @@
 # Calibrazione Maya: baseline mantenuta
 
+**Resoconto storico:** questa serie usava due draft. La configurazione stabile
+attuale, confermata dopo il confronto ABBA e accettata dall'utente, usa tre draft
+e soglia cumulativa 0,35: vedi [configurazione stabile](STABLE-CONFIGURATION.md).
+
 Sul banco misto di calibrazione le prove aggiuntive non hanno raggiunto la soglia
 del 5% per cambiare il default. I suoi token/s non sostituiscono il benchmark
 originale da 1024 token; la verifica confrontabile è riportata sotto.

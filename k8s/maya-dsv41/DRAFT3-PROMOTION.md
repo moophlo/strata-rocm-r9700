@@ -1,5 +1,10 @@
 # Promozione Maya: tre draft e soglia cumulativa 0,35
 
+**Stato attuale:** l'utente ha confermato questa variante come configurazione
+stabile dopo il successivo [confronto controllato ABBA](STABLE-CONFIGURATION.md).
+Le misure e i limiti riportati sotto descrivono la promozione iniziale, non
+il confronto conclusivo nelle stesse condizioni.
+
 L'utente ha esplicitamente accettato il guadagno misurato del 4,49% e richiesto
 l'applicazione della variante. L'utente ha scelto di applicarla anche se il guadagno era sotto il 5% della
 selezione iniziale. Restano i controlli funzionali e il limite di regressione
