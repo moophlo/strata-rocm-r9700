@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 env:
-  MAYA_REF: 5df8ae7e94481e63373205939b3f778931b7fbbb
+  MAYA_REF: 3f7d180ad47be2ce2ea50882d4cb6d81182c3dee
   LLAMA_REF: 3cf03257f219afbe7334045ff7c6a06ac68c627d
 
 jobs:
@@ -57,7 +57,8 @@ jobs:
                     python3 /opt/maya/vulkan_expert.py compare "$dir/reference" "$dir/result"
                   done
                 done
-              done'
+              done
+              maya-ds4-vulkan-expert "$dir" "$dir/read" software 3 iq-planes --weight-banks 3 --stream-read --gpu-time | grep -q "^verified_read_bytes "'
       - name: Publish tested image and capture immutable digest
         env:
           IMG: ${{ vars.DOCKERHUB_NAMESPACE }}/strata-rocm-r9700:maya-vulkan-expert-${{ env.MAYA_REF }}
