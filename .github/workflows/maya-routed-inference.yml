@@ -1,0 +1,53 @@
+name: Build experimental DS4 Vulkan inference
+on:
+  push:
+    branches: [maya-vulkan-ci]
+    paths: [.github/workflows/maya-routed-inference.yml]
+permissions:
+  contents: read
+env:
+  MAYA_REF: 8011988e91ac0c999b9c69038db85932604908d6
+  LLAMA_REF: 3cf03257f219afbe7334045ff7c6a06ac68c627d
+jobs:
+  image:
+    runs-on: [self-hosted, linux, x64]
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          repository: moophlo/project-maya
+          ref: ${{ env.MAYA_REF }}
+          path: maya
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: ggml-org/llama.cpp
+          ref: ${{ env.LLAMA_REF }}
+          path: llama
+          persist-credentials: false
+      - run: |
+          set -eu
+          test "$(git -C maya rev-parse HEAD)" = "$MAYA_REF"
+          test "$(git -C llama rev-parse HEAD)" = "$LLAMA_REF"
+          mkdir source ggml
+          git -C maya archive HEAD | tar -x -C source
+          git -C llama archive HEAD | tar -x -C ggml
+      - uses: docker/setup-buildx-action@v4
+        with:
+          name: maya-routed-ci
+          keep-state: true
+      - uses: docker/login-action@v4
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Compile the full engine and publish its experimental image
+        uses: docker/build-push-action@v7
+        with:
+          context: source
+          file: source/docker/routed-vulkan.Dockerfile
+          build-contexts: llama=./ggml
+          build-args: SRC_REV=${{ env.MAYA_REF }}
+          labels: org.opencontainers.image.revision=${{ env.MAYA_REF }}
+          tags: ${{ vars.DOCKERHUB_NAMESPACE }}/strata-rocm-r9700:maya-routed-vk-${{ env.MAYA_REF }}
+          push: true
+          provenance: false
