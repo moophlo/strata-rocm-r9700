@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 env:
-  MAYA_REF: c675e51ed1cda24253dc696b63570353bc046fcb
+  MAYA_REF: b72d0be844af00a0ccc6de73c591dc3c0cfe26b7
   LLAMA_REF: 3cf03257f219afbe7334045ff7c6a06ac68c627d
 
 jobs:
@@ -65,7 +65,48 @@ jobs:
         run: |
           docker push "$IMG"
           docker image inspect --format '{{index .RepoDigests 0}}' "$IMG" | tee -a "$GITHUB_STEP_SUMMARY"
+  check-hip-reference:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      reused: ${{ steps.reference.outputs.reused }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          repository: moophlo/project-maya
+          ref: ${{ env.MAYA_REF }}
+          fetch-depth: 0
+          persist-credentials: false
+      - id: reference
+        name: Reuse the verified HIP probe for Vulkan-only changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          echo "reused=false" >> "$GITHUB_OUTPUT"
+          previous=6c82a22805ed88042c0a1e39c2f724c7f7c7928b
+          test "$LLAMA_REF" = 3cf03257f219afbe7334045ff7c6a06ac68c627d || exit 0
+          git merge-base --is-ancestor "$previous" HEAD || exit 0
+          # Everything outside explicitly Vulkan-only files rebuilds the native probe.
+          git diff --quiet "$previous" HEAD -- . \
+            ':(exclude).github/workflows/ds4-vulkan-expert.yml' ':(exclude)src/ds4/vulkan/README.md' \
+            ':(exclude)src/ds4/vulkan/CMakeLists.txt' ':(exclude)src/ds4/vulkan/expert.cpp' \
+            ':(exclude)src/ds4/vulkan/expert.comp' ':(exclude)src/ds4/vulkan/expert_subgroup.glsl' \
+            ':(exclude)src/ds4/vulkan/iq_planes.hpp' ':(exclude)src/ds4/vulkan/iq_quartets.hpp' || exit 0
+          gh run download 49114499275 -R "$GITHUB_REPOSITORY" -n maya-ds4-hip-expert -D result || exit 0
+          echo '98ff242a368f4420dd0ea3e5f6d1363fe0201f44192916120a13cf964692f9ac  result/maya-ds4-hip-expert' | sha256sum -c - || exit 0
+          echo "reused=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        if: steps.reference.outputs.reused == 'true'
+        with:
+          name: maya-ds4-hip-expert
+          path: result/maya-ds4-hip-expert
+          if-no-files-found: error
   hip-reference:
+    needs: check-hip-reference
+    if: needs.check-hip-reference.outputs.reused != 'true'
     runs-on: [self-hosted, linux, x64]
     timeout-minutes: 180
     steps:
