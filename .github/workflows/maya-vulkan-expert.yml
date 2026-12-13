@@ -1,0 +1,101 @@
+name: Build and verify Maya Vulkan expert
+on:
+  push:
+    branches: [maya-vulkan-ci]
+    paths: [.github/workflows/maya-vulkan-expert.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  MAYA_REF: 956d3fccfe57754347d490c0dd48152f513b0d9b
+  LLAMA_REF: 3cf03257f219afbe7334045ff7c6a06ac68c627d
+
+jobs:
+  vulkan:
+    runs-on: [self-hosted, linux, x64]
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          repository: moophlo/project-maya
+          ref: ${{ env.MAYA_REF }}
+          persist-credentials: false
+      - run: |
+          test "$(git rev-parse HEAD)" = "$MAYA_REF"
+          mkdir code
+          git archive "$MAYA_REF" | tar -x -C code
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          username: ${{ vars.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Compile and load candidate
+        uses: docker/build-push-action@v7
+        with:
+          context: code
+          file: code/docker/vulkan-expert.Dockerfile
+          load: true
+          tags: ${{ vars.DOCKERHUB_NAMESPACE }}/strata-rocm-r9700:maya-vulkan-expert-${{ env.MAYA_REF }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/moophlo/project-maya
+            org.opencontainers.image.revision=${{ env.MAYA_REF }}
+      - name: Compare with independent scalar oracle on Mesa software Vulkan
+        env:
+          IMG: ${{ vars.DOCKERHUB_NAMESPACE }}/strata-rocm-r9700:maya-vulkan-expert-${{ env.MAYA_REF }}
+        run: |
+          docker run --rm --network none --read-only --tmpfs /tmp:rw \
+            -e XDG_RUNTIME_DIR=/tmp --entrypoint /bin/bash "$IMG" -ec '
+              for gate in IQ1_M IQ2_XXS IQ2_XS; do
+                for down in IQ1_M IQ2_XXS IQ2_XS; do
+                  dir=/tmp/$gate-$down
+                  python3 /opt/maya/vulkan_expert.py synthetic "$dir" --gate "$gate" --down "$down"
+                  maya-ds4-expert-reference "$dir" "$dir/reference"
+                  maya-ds4-vulkan-expert "$dir" "$dir/result" software 1
+                  python3 /opt/maya/vulkan_expert.py compare "$dir/reference" "$dir/result"
+                done
+              done'
+      - name: Publish tested image and capture immutable digest
+        env:
+          IMG: ${{ vars.DOCKERHUB_NAMESPACE }}/strata-rocm-r9700:maya-vulkan-expert-${{ env.MAYA_REF }}
+        run: |
+          docker push "$IMG"
+          docker image inspect --format '{{index .RepoDigests 0}}' "$IMG" | tee -a "$GITHUB_STEP_SUMMARY"
+  hip-reference:
+    runs-on: [self-hosted, linux, x64]
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          repository: moophlo/project-maya
+          ref: ${{ env.MAYA_REF }}
+          persist-credentials: false
+          path: maya
+      - uses: actions/checkout@v6
+        with:
+          repository: ggml-org/llama.cpp
+          ref: ${{ env.LLAMA_REF }}
+          persist-credentials: false
+          path: llama
+      - run: |
+          set -eu
+          mkdir source ggml
+          test "$(git -C maya rev-parse HEAD)" = "$MAYA_REF"
+          test "$(git -C llama rev-parse HEAD)" = "$LLAMA_REF"
+          git -C maya archive HEAD | tar -x -C source
+          git -C llama archive HEAD | tar -x -C ggml
+      - uses: docker/setup-buildx-action@v4
+      - name: Build native gfx1201 comparison executable
+        uses: docker/build-push-action@v7
+        with:
+          context: source
+          file: source/docker/hip-expert-reference.Dockerfile
+          build-contexts: llama=./ggml
+          outputs: type=local,dest=./result
+      - uses: actions/upload-artifact@v4
+        with:
+          name: maya-ds4-hip-expert
+          path: result/maya-ds4-hip-expert
+          if-no-files-found: error
+
