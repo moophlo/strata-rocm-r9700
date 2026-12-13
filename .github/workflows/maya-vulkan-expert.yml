@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 env:
-  MAYA_REF: 6c82a22805ed88042c0a1e39c2f724c7f7c7928b
+  MAYA_REF: 5df8ae7e94481e63373205939b3f778931b7fbbb
   LLAMA_REF: 3cf03257f219afbe7334045ff7c6a06ac68c627d
 
 jobs:
@@ -52,7 +52,7 @@ jobs:
                   dir=/tmp/$gate-$down
                   python3 /opt/maya/vulkan_expert.py synthetic "$dir" --gate "$gate" --down "$down"
                   maya-ds4-expert-reference "$dir" "$dir/reference"
-                  for variant in baseline subgroup8-words iq-planes; do
+                  for variant in baseline iq-planes iq-quartets iq-affine iq-row4 iq-planes-direct iq-planes-mask; do
                     maya-ds4-vulkan-expert "$dir" "$dir/result" software 1 "$variant"
                     python3 /opt/maya/vulkan_expert.py compare "$dir/reference" "$dir/result"
                   done
