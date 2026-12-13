@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 env:
-  MAYA_REF: 956d3fccfe57754347d490c0dd48152f513b0d9b
+  MAYA_REF: 6c82a22805ed88042c0a1e39c2f724c7f7c7928b
   LLAMA_REF: 3cf03257f219afbe7334045ff7c6a06ac68c627d
 
 jobs:
@@ -52,8 +52,10 @@ jobs:
                   dir=/tmp/$gate-$down
                   python3 /opt/maya/vulkan_expert.py synthetic "$dir" --gate "$gate" --down "$down"
                   maya-ds4-expert-reference "$dir" "$dir/reference"
-                  maya-ds4-vulkan-expert "$dir" "$dir/result" software 1
-                  python3 /opt/maya/vulkan_expert.py compare "$dir/reference" "$dir/result"
+                  for variant in baseline subgroup8-words iq-planes; do
+                    maya-ds4-vulkan-expert "$dir" "$dir/result" software 1 "$variant"
+                    python3 /opt/maya/vulkan_expert.py compare "$dir/reference" "$dir/result"
+                  done
                 done
               done'
       - name: Publish tested image and capture immutable digest
