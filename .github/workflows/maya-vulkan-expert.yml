@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 env:
-  MAYA_REF: b72d0be844af00a0ccc6de73c591dc3c0cfe26b7
+  MAYA_REF: 50be7d04a3b250d904361c1d05ed65c0e30a0c7e
   LLAMA_REF: 3cf03257f219afbe7334045ff7c6a06ac68c627d
 
 jobs:
@@ -55,6 +55,11 @@ jobs:
                   for variant in baseline iq-planes iq-quartets iq-affine iq-row4 iq-planes-direct iq-planes-mask iq-format-table iq-format-hybrid; do
                     maya-ds4-vulkan-expert "$dir" "$dir/result" software 1 "$variant"
                     python3 /opt/maya/vulkan_expert.py compare "$dir/reference" "$dir/result"
+                  done
+                  for flags in "--gpu-pack --pinned-source --verify-pack" "--dma-cache"; do
+                    maya-ds4-vulkan-expert "$dir" "$dir/result" software 2 iq-format-hybrid \
+                      --wave-q8 --fixed-shape --workgroup-waves 4 --expert "$dir" --admit-experts 1 --admission-runs 2 $flags
+                    python3 /opt/maya/vulkan_expert.py compare "$dir/reference" "$dir/result.1"
                   done
                 done
               done
