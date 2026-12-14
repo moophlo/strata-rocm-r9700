@@ -70,10 +70,13 @@ spec:
               value: 'on'
             - name: DS4_STREAM
               value: '1'
-            # Stable DSpark settings, confirmed by the matched ABBA comparison.
-            # See STABLE-CONFIGURATION.md for measurements and calibration scope.
+            # Keep each DSpark block's hottest experts in VRAM and size the draft window by measured cost.
+            - name: MAYA_DS4_DRAFT_VRAM
+              value: '104,79,51'
             - name: DS4_DSPARK_MAX
-              value: '3'
+              value: '4'
+            - name: MAYA_DS4_DRAFT_COST
+              value: '1'
             - name: DSPARK_CONF
               value: '0.65'
             - name: GPU_SELF_TEST

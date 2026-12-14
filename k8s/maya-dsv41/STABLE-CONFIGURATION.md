@@ -1,17 +1,25 @@
-# Configurazione stabile Maya: tre draft, soglia cumulativa 0,35
+# Configurazione stabile Maya HIP sulla R9700
 
-L'utente ha confermato questa variante come configurazione stabile dopo il
-confronto controllato nelle stesse condizioni. È già codificata in
-`deployment.yaml` e attiva nel cluster; la conferma non richiede un riavvio.
+Il deployment usa DSpark con una finestra adattiva fino a quattro draft. I tre
+blocchi del drafter tengono in VRAM rispettivamente i 104, 79 e 51 expert più
+usati dal profilo. Questo libera circa 2,82 GB per gli expert del modello
+principale. Maya continua a poter eseguire gli altri expert del drafter sulla CPU.
 
 ```yaml
+- name: MAYA_DS4_DRAFT_VRAM
+  value: '104,79,51'
 - name: DS4_DSPARK_MAX
-  value: '3'
-- name: DSPARK_CONF
-  value: '0.65'
-- name: MAYA_DS4_DSPARK_CUM
-  value: '0.35'
+  value: '4'
+- name: MAYA_DS4_DRAFT_COST
+  value: '1'
 ```
+
+Le soglie configurate sono `DSPARK_CONF=0.65` e `MAYA_DS4_DSPARK_CUM=0.35`.
+Il motore adatta la finestra ai tempi osservati durante la verifica.
+Sul banco prova HIP, con una richiesta di codice da 1.024 token e una sola
+richiesta attiva, le due ripetizioni calde hanno raggiunto 35,90 e 35,03
+token/s. La media di 35,47 si confronta con 31,23 e 30,61 token/s nei due
+avvii di controllo della precedente configurazione (+13,6–15,9%).
 
 Maya 1.2.12, sorgente `c3aeeefda94ff1d4ec260a31fb99093417494b83`, immagine
 pubblicata via GitHub Actions e Docker Hub e fissata al digest
@@ -23,7 +31,17 @@ e quota 32, RAM limite 54 GiB, store 44 GB, reserve 900 MiB, STREAM 1 e Turbo
 disattivato. LiteLLM mantiene l'alias pubblico `coding`. ComfyUI mantiene
 la RX7900XT. `PROFILE_READONLY=0`: il normale apprendimento del profilo resta attivo.
 
-## Confronto che giustifica la scelta
+## Verifica in produzione
+
+Con il deployment alla revisione 28, LiteLLM `coding` ha servito tre generazioni
+da 1.024 token sullo stesso prompt di codice. Il log nativo del nuovo processo
+HIP ha misurato 28,80 token/s al primo passaggio dopo il rollout e
+34,90 e 33,38 nelle due ripetizioni, per una media a caldo
+di **34,14 token/s**. In tutti e tre i passaggi Maya
+ha riusato 71 dei 72 token del prompt. Le ripetizioni hanno bypassato la cache
+delle risposte di LiteLLM. L'immagine HIP è quella indicata sopra.
+
+## Confronto storico fra due e tre draft
 
 A: due draft, soglia cumulativa non impostata. B: tre draft, cumulativa 0,35.
 Confidence del singolo draft 0,65 in entrambe le configurazioni.
@@ -52,7 +70,7 @@ Mediane; token/s del motore per singola e prefill. C4 è il totale dei token
 diviso per il tempo necessario al completamento dell'intero batch, incluso
 il prefill, e non il rate di ogni singola richiesta.
 
-| Misura | A, precedente | B, stabile | Delta B/A |
+| Misura | A, due draft | B, tre draft | Delta B/A |
 | --- | ---: | ---: | ---: |
 | Decode diretto al Pod, token/s | 28,70 | 30,45 | +6,10% |
 | Decode pubblico, token/s | 28,30 | 30,15 | +6,54% |
@@ -121,4 +139,4 @@ le stesse funzioni ufficiali. Sul banco del tool, 18 thread perdono il 2,07%
 di decode e guadagnano lo 0,26% di prefill; 12 thread perdono il 6,77% di decode.
 I token/s di quel banco da 128 token restano distinti dal benchmark pubblico
 da 1024 token. Dopo il ripristino, quest'ultimo ha dato 30,5 / 30,0 token/s
-nelle due ripetizioni calde. La configurazione stabile resta invariata.
+nelle due ripetizioni calde. Quella calibrazione ha confermato i 24 worker.
