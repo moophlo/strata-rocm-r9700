@@ -42,7 +42,7 @@ spec:
       containers:
         - name: maya
           # GitHub Actions run 48832561948; published and verified on Docker Hub.
-          image: moophlo/strata-rocm-r9700@sha256:c6d777f5aee217b2fed186ff7619ca7708f2549423ed316ea852cff983b2e40d
+          image: moophlo/strata-rocm-r9700@sha256:97271b1bb83ea536366de08ec78092048fb739411f6b8d674d1990472711221a
           imagePullPolicy: IfNotPresent
           env:
             - name: API_KEY
@@ -62,6 +62,10 @@ spec:
               value: '5'
             - name: PREFILL_CHUNK
               value: '32768'
+            - name: MAYA_DS4_ROUTED_VULKAN
+              value: '0'
+            - name: MAYA_DS4_STORE_COMPACT
+              value: '1'
             - name: SSD_CACHE_GB
               value: '44'
             - name: RESERVE_MIB

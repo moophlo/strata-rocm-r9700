@@ -5,14 +5,11 @@ digest after publication. Model: the existing AtomicChat uncensored 1017
 GSQ-RCO IQ2_XXS mixed weights, revision 4f1d2f730cff977961db81789e81bfc0d3e6dd2e.
 Both weight directories remain read-only and old weights are retained.
 
-Published image: `moophlo/strata-rocm-r9700:maya-dsv41-build-af4d9181ecc8`.
-The Deployment pins index digest
-`sha256:c6d777f5aee217b2fed186ff7619ca7708f2549423ed316ea852cff983b2e40d`.
-[GitHub Actions run 48832561948](https://github.com/moophlo/strata-rocm-r9700/actions/runs/48832561948)
-compiled the native engine, passed the offline image tests, published to Docker
-Hub, and verified that the published amd64 image configuration matches the
-tested image. The registry digest and source labels were also read back
-independently before cutover.
+The deployment pins the tested Linux image at
+`moophlo/strata-rocm-r9700@sha256:97271b1bb83ea536366de08ec78092048fb739411f6b8d674d1990472711221a`.
+The native Maya build includes the compact CPU expert cache.
+Production selects HIP with `MAYA_DS4_ROUTED_VULKAN=0`.
+[GitHub Actions build 49208951704](https://github.com/moophlo/strata-rocm-r9700/actions/runs/49208951704)
 
 The runtime preserves context 524288, four conversation slots, five experts per
 token, 24 CPU workers, 32 CPU quota, 54 GiB RAM limit, 44 GB expert RAM store,
@@ -20,11 +17,12 @@ DS4_STREAM=1 and an adaptive DSpark window of up to four drafts.
 The R9700 resource is product-specific and its expected PCI address is 0000:03:00.0.
 ComfyUI uses the RX7900XT and CPU Turbo remains disabled.
 
-The stable HIP deployment sets `MAYA_DS4_DRAFT_VRAM=104,79,51`,
-`DS4_DSPARK_MAX=4` and `MAYA_DS4_DRAFT_COST=1`. Its two warm 1,024-token coding
-runs averaged 35.47 tokens/s on the isolated benchmark, compared with control averages of 31.23 and
-30.61 tokens/s. The four slots were configured with one active request during
-this measurement. [Stable configuration](STABLE-CONFIGURATION.md)
+HIP uses `MAYA_DS4_STORE_COMPACT=1` for 5,108 RAM cache slots at the existing
+44 GB budget. On the controlled single-request, 1,024-token Python test it
+averaged 35.91 tokens/s across two warm repetitions, compared with 33.54 for
+uniform slots in the same image. On the production `coding` route the two warm
+repetitions after this rollout averaged 36.61 tokens/s.
+[Stable configuration and benchmark](STABLE-CONFIGURATION.md)
 
 The [official CPU calibration](OFFICIAL-CPU-CALIBRATION.md) selected 24 workers
 with the preceding three-draft configuration.

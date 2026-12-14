@@ -1,45 +1,49 @@
 # Configurazione stabile Maya HIP sulla R9700
 
-Il deployment usa DSpark con una finestra adattiva fino a quattro draft. I tre
-blocchi del drafter tengono in VRAM rispettivamente i 104, 79 e 51 expert più
-usati dal profilo. Questo libera circa 2,82 GB per gli expert del modello
-principale. Maya continua a poter eseguire gli altri expert del drafter sulla CPU.
+Il deployment seleziona HIP e assegna alla cache RAM degli expert lo stesso
+budget di 44 GB. La cache compatta raggruppa gli slot secondo le dimensioni
+delle tre matrici di ciascun layer e contiene 5.108 expert.
 
 ```yaml
-- name: MAYA_DS4_DRAFT_VRAM
-  value: '104,79,51'
-- name: DS4_DSPARK_MAX
-  value: '4'
-- name: MAYA_DS4_DRAFT_COST
+- name: MAYA_DS4_ROUTED_VULKAN
+  value: '0'
+- name: MAYA_DS4_STORE_COMPACT
   value: '1'
+- name: SSD_CACHE_GB
+  value: '44'
 ```
 
-Le soglie configurate sono `DSPARK_CONF=0.65` e `MAYA_DS4_DSPARK_CUM=0.35`.
-Il motore adatta la finestra ai tempi osservati durante la verifica.
-Sul banco prova HIP, con una richiesta di codice da 1.024 token e una sola
-richiesta attiva, le due ripetizioni calde hanno raggiunto 35,90 e 35,03
-token/s. La media di 35,47 si confronta con 31,23 e 30,61 token/s nei due
-avvii di controllo della precedente configurazione (+13,6–15,9%).
+La pipeline ha pubblicato l’immagine Docker Hub al digest
+`sha256:97271b1bb83ea536366de08ec78092048fb739411f6b8d674d1990472711221a`.
+Il deployment usa i pesi AtomicChat 1017 GSQ-RCO IQ2_XXS mixed.
+[Commit della cache](https://github.com/moophlo/project-maya/commit/36c4c60fdfaab6efdfb3bb9d8854558edb83cb62) · [Build su GitHub Actions](https://github.com/moophlo/strata-rocm-r9700/actions/runs/49208951704)
 
-Maya 1.2.12, sorgente `c3aeeefda94ff1d4ec260a31fb99093417494b83`, immagine
-pubblicata via GitHub Actions e Docker Hub e fissata al digest
-`sha256:c6d777f5aee217b2fed186ff7619ca7708f2549423ed316ea852cff983b2e40d`.
-Pesi AtomicChat 1017 uncensored GSQ-RCO IQ2_XXS mixed invariati.
+La R9700 è su PCI `0000:03:00.0`. Maya usa contesto 524288, quattro slot,
+cinque expert per token, 24 worker CPU, quota CPU 32, limite RAM 54 GiB,
+riserva VRAM 900 MiB e `DS4_STREAM=1`. I blocchi DSpark tengono in VRAM
+rispettivamente 104, 79 e 51 expert. La finestra adattiva usa
+`DS4_DSPARK_MAX=4`, `MAYA_DS4_DRAFT_COST=1`, `DSPARK_CONF=0.65` e
+`MAYA_DS4_DSPARK_CUM=0.35`. Il profilo è scrivibile (`PROFILE_READONLY=0`).
 
-R9700 PCI `0000:03:00.0`, context 524288, parallel 4, EXPERTS 5, CPU 24 worker
-e quota 32, RAM limite 54 GiB, store 44 GB, reserve 900 MiB, STREAM 1 e Turbo
-disattivato. LiteLLM mantiene l'alias pubblico `coding`. ComfyUI mantiene
-la RX7900XT. `PROFILE_READONLY=0`: il normale apprendimento del profilo resta attivo.
+## Riferimento sul modulo Python da 1.024 token
 
-## Verifica in produzione
+Nel confronto isolato, stessa immagine e stesso profilo iniziale, una sola
+richiesta attiva, temperatura zero, 71 token del prompt riusati su 72. Le
+letture sono byte fisici addebitati da Linux al processo Maya, mediati sulle
+due risposte a caldo.
 
-Con il deployment alla revisione 28, LiteLLM `coding` ha servito tre generazioni
-da 1.024 token sullo stesso prompt di codice. Il log nativo del nuovo processo
-HIP ha misurato 28,80 token/s al primo passaggio dopo il rollout e
-34,90 e 33,38 nelle due ripetizioni, per una media a caldo
-di **34,14 token/s**. In tutti e tre i passaggi Maya
-ha riusato 71 dei 72 token del prompt. Le ripetizioni hanno bypassato la cache
-delle risposte di LiteLLM. L'immagine HIP è quella indicata sopra.
+| HIP | Slot RAM | Decode caldo 1, tok/s | Decode caldo 2, tok/s | Media, tok/s | Letture, GB/risposta |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Cache uniforme | 4.293 | 34,42 | 32,66 | 33,54 | 82,6 |
+| Cache compatta | 5.108 | 36,63 | 35,18 | 35,91 | 62,7 |
+
+La revisione 29 ha caricato 5.108 expert. Attraverso LiteLLM `coding` tre
+richieste in streaming hanno raggiunto il limite di 1.024 token ciascuna.
+Il log del motore ha registrato **30,61 tok/s** al primo passaggio dopo il
+rollout, poi **35,61 e 37,60 tok/s**, media a caldo **36,61 tok/s**.
+La precedente revisione 28 aveva registrato 34,14 tok/s a caldo in una
+sessione distinta. Per valutare l’effetto della cache si usano le due righe
+del confronto isolato sopra.
 
 ## Confronto storico fra due e tre draft
 
