@@ -6,7 +6,7 @@ on:
 permissions:
   contents: read
 env:
-  MAYA_REF: dd150d1f2c136c61dfe8b252c21eb9c3ed531aee
+  MAYA_REF: 640302b2ea99c369be9512592579fd8ac1ee85e7
   LLAMA_REF: 3cf03257f219afbe7334045ff7c6a06ac68c627d
 jobs:
   image:
