@@ -9,14 +9,16 @@ delle tre matrici di ciascun layer e contiene 5.108 expert.
   value: '0'
 - name: MAYA_DS4_STORE_COMPACT
   value: '1'
+- name: MAYA_DS4_STORE_SIDECAR
+  value: /sidecars/atomicchat-iq2-v1.bin
 - name: SSD_CACHE_GB
   value: '44'
 ```
 
 La pipeline ha pubblicato l’immagine Docker Hub al digest
-`sha256:97271b1bb83ea536366de08ec78092048fb739411f6b8d674d1990472711221a`.
+`sha256:3c7c7ac0f09fcb430b4633a9f6e98e5f62adc0f0978336c3fa13c11f91c2d607`.
 Il deployment usa i pesi AtomicChat 1017 GSQ-RCO IQ2_XXS mixed.
-[Commit della cache](https://github.com/moophlo/project-maya/commit/36c4c60fdfaab6efdfb3bb9d8854558edb83cb62) · [Build su GitHub Actions](https://github.com/moophlo/strata-rocm-r9700/actions/runs/49208951704)
+[Commit della cache](https://github.com/moophlo/project-maya/commit/36c4c60fdfaab6efdfb3bb9d8854558edb83cb62) · [Lettore del sidecar](https://github.com/moophlo/project-maya/commit/dd150d1f2c136c61dfe8b252c21eb9c3ed531aee) · [Build su GitHub Actions](https://github.com/moophlo/strata-rocm-r9700/actions/runs/49233469006)
 
 La R9700 è su PCI `0000:03:00.0`. Maya usa contesto 524288, quattro slot,
 cinque expert per token, 24 worker CPU, quota CPU 32, limite RAM 54 GiB,
@@ -25,7 +27,39 @@ rispettivamente 104, 79 e 51 expert. La finestra adattiva usa
 `DS4_DSPARK_MAX=4`, `MAYA_DS4_DRAFT_COST=1`, `DSPARK_CONF=0.65` e
 `MAYA_DS4_DSPARK_CUM=0.35`. Il profilo è scrivibile (`PROFILE_READONLY=0`).
 
-## Riferimento sul modulo Python da 1.024 token
+## Lettura degli esperti dal sidecar NVMe
+
+Su DiapoLinux il file è in
+`/media/muflo/2TBfast1/strata-cache/maya-dsv41-atomicchat/sidecars/atomicchat-iq2-v1.bin`.
+Contiene i 15.360 esperti dei 40 layer in 132.120.641.536 byte.
+L’hash SHA-256 verificato dopo la scrittura è
+`3fc58de9983587b1cb4d042cfd262a801dada2290f9c1afb01662a4994c2582f`.
+Il pod monta la directory in sola lettura su `/sidecars`. All’avvio Maya confronta
+geometria e identità degli shard con l’indice del sidecar. Il messaggio
+`expert sidecar active: one O_DIRECT read per expert` conferma l’apertura
+per letture dirette. Maya può usare gli shard originali in caso di incompatibilità
+o di errore di lettura.
+
+Su HIP lo stesso binario e lo stesso profilo iniziale sono stati confrontati
+in ordine GGUF, sidecar, sidecar, GGUF. Le medie sul modulo Python a caldo
+comprendono due risposte da 1.024 token per ciascun avvio, con 71 token del
+prompt riutilizzati su 72.
+
+| Prova | GGUF | Sidecar |
+| --- | ---: | ---: |
+| Python a caldo, tok/s | 36,38 | 39,22 |
+| JSON ripetuto a caldo, tok/s | 60,12 | 58,54 |
+| Quattro richieste numeriche, tok/s aggregati | 56,58 | 56,80 |
+| Attesa dello store sul test Python, ms/token inoltrato | 6,45 | 5,18 |
+
+Il deployment di produzione in revisione 30 ha aperto il sidecar in sola
+lettura con `O_DIRECT` e ha precaricato 5.108 esperti. Tre richieste in streaming
+all’alias LiteLLM `coding` hanno generato 1.024 token ciascuna. Il motore ha
+misurato 31,45 tok/s al primo passaggio e
+39,14 e 35,06 tok/s alle due ripetizioni,
+con media a caldo di **37,10 tok/s**.
+
+## Riferimento storico della revisione 29 sul modulo Python da 1.024 token
 
 Nel confronto isolato, stessa immagine e stesso profilo iniziale, una sola
 richiesta attiva, temperatura zero, 71 token del prompt riusati su 72. Le

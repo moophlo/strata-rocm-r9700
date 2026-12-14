@@ -6,10 +6,10 @@ GSQ-RCO IQ2_XXS mixed weights, revision 4f1d2f730cff977961db81789e81bfc0d3e6dd2e
 Both weight directories remain read-only and old weights are retained.
 
 The deployment pins the tested Linux image at
-`moophlo/strata-rocm-r9700@sha256:97271b1bb83ea536366de08ec78092048fb739411f6b8d674d1990472711221a`.
-The native Maya build includes the compact CPU expert cache.
+`moophlo/strata-rocm-r9700@sha256:3c7c7ac0f09fcb430b4633a9f6e98e5f62adc0f0978336c3fa13c11f91c2d607`.
+The native Maya build reads each routed expert into the compact RAM cache from one contiguous record on NVMe.
 Production selects HIP with `MAYA_DS4_ROUTED_VULKAN=0`.
-[GitHub Actions build 49208951704](https://github.com/moophlo/strata-rocm-r9700/actions/runs/49208951704)
+[GitHub Actions build 49233469006](https://github.com/moophlo/strata-rocm-r9700/actions/runs/49233469006)
 
 The runtime preserves context 524288, four conversation slots, five experts per
 token, 24 CPU workers, 32 CPU quota, 54 GiB RAM limit, 44 GB expert RAM store,
@@ -17,11 +17,11 @@ DS4_STREAM=1 and an adaptive DSpark window of up to four drafts.
 The R9700 resource is product-specific and its expected PCI address is 0000:03:00.0.
 ComfyUI uses the RX7900XT and CPU Turbo remains disabled.
 
-HIP uses `MAYA_DS4_STORE_COMPACT=1` for 5,108 RAM cache slots at the existing
-44 GB budget. On the controlled single-request, 1,024-token Python test it
-averaged 35.91 tokens/s across two warm repetitions, compared with 33.54 for
-uniform slots in the same image. On the production `coding` route the two warm
-repetitions after this rollout averaged 36.61 tokens/s.
+HIP uses `MAYA_DS4_STORE_COMPACT=1` and reads the verified sidecar at
+`/sidecars/atomicchat-iq2-v1.bin` with `MAYA_DS4_STORE_SIDECAR`. Both sides of
+the comparison used 5,108 RAM cache slots with a 44 GB budget. On the controlled
+1,024-token Python test, warm decode averaged 39.22 tokens/s with the sidecar
+and 36.38 tokens/s with the original GGUF reads.
 [Stable configuration and benchmark](STABLE-CONFIGURATION.md)
 
 The [official CPU calibration](OFFICIAL-CPU-CALIBRATION.md) selected 24 workers
