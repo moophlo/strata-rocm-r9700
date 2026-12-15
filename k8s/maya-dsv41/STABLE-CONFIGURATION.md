@@ -11,14 +11,16 @@ delle tre matrici di ciascun layer e contiene 5.108 expert.
   value: '1'
 - name: MAYA_DS4_STORE_SIDECAR
   value: /sidecars/atomicchat-iq2-v1.bin
+- name: MAYA_DS4_STORE_SIDECAR_TAIL
+  value: /tails/atomicchat-iq2-v1.tail.bin
 - name: SSD_CACHE_GB
   value: '44'
 ```
 
 La pipeline ha pubblicato l’immagine Docker Hub al digest
-`sha256:3c7c7ac0f09fcb430b4633a9f6e98e5f62adc0f0978336c3fa13c11f91c2d607`.
+`sha256:f02cd74e267653d3422bbe96c99d17f6bc6f9cdc6c7bbc19774629bb5db55b6c`.
 Il deployment usa i pesi AtomicChat 1017 GSQ-RCO IQ2_XXS mixed.
-[Commit della cache](https://github.com/moophlo/project-maya/commit/36c4c60fdfaab6efdfb3bb9d8854558edb83cb62) · [Lettore del sidecar](https://github.com/moophlo/project-maya/commit/dd150d1f2c136c61dfe8b252c21eb9c3ed531aee) · [Build su GitHub Actions](https://github.com/moophlo/strata-rocm-r9700/actions/runs/49233469006)
+[Commit della cache](https://github.com/moophlo/project-maya/commit/36c4c60fdfaab6efdfb3bb9d8854558edb83cb62) · [Lettore del sidecar](https://github.com/moophlo/project-maya/commit/dd150d1f2c136c61dfe8b252c21eb9c3ed531aee) · [Lettura su due SSD](https://github.com/moophlo/project-maya/commit/c944aadacca88e2e5f90a80b27682d201c20d00e) · [Build su GitHub Actions](https://github.com/moophlo/strata-rocm-r9700/actions/runs/49341861490)
 
 La R9700 è su PCI `0000:03:00.0`. Maya usa contesto 524288, quattro slot,
 cinque expert per token, 24 worker CPU, quota CPU 32, limite RAM 54 GiB,
@@ -27,18 +29,67 @@ rispettivamente 104, 79 e 51 expert. La finestra adattiva usa
 `DS4_DSPARK_MAX=4`, `MAYA_DS4_DRAFT_COST=1`, `DSPARK_CONF=0.65` e
 `MAYA_DS4_DSPARK_CUM=0.35`. Il profilo è scrivibile (`PROFILE_READONLY=0`).
 
-## Lettura degli esperti dal sidecar NVMe
+## Letture su due Samsung 980 PRO
 
-Su DiapoLinux il file è in
-`/media/muflo/2TBfast1/strata-cache/maya-dsv41-atomicchat/sidecars/atomicchat-iq2-v1.bin`.
-Contiene i 15.360 esperti dei 40 layer in 132.120.641.536 byte.
-L’hash SHA-256 verificato dopo la scrittura è
-`3fc58de9983587b1cb4d042cfd262a801dada2290f9c1afb01662a4994c2582f`.
-Il pod monta la directory in sola lettura su `/sidecars`. All’avvio Maya confronta
-geometria e identità degli shard con l’indice del sidecar. Il messaggio
-`expert sidecar active: one O_DIRECT read per expert` conferma l’apertura
-per letture dirette. Maya può usare gli shard originali in caso di incompatibilità
-o di errore di lettura.
+Quando un expert manca in cache, Maya legge in parallelo la prima metà dal disco
+che contiene il sidecar completo e la seconda dal file sparso sull'altro NVMe.
+La lettura aggregata ricostruisce i byte originali. I pesi GGUF rimangono sul primo disco.
+
+| File sul nodo | Percorso nel container | Controllo eseguito dal costruttore |
+| --- | --- | --- |
+| `/media/muflo/2TBfast1/strata-cache/maya-dsv41-atomicchat/sidecars/atomicchat-iq2-v1.bin` | `/sidecars/atomicchat-iq2-v1.bin` | SHA-256 del file completo · `3fc58de9983587b1cb4d042cfd262a801dada2290f9c1afb01662a4994c2582f` |
+| `/media/muflo/2TBfast2/strata-cache/maya-dsv41-atomicchat/sidecars/atomicchat-iq2-v1.tail.bin` | `/tails/atomicchat-iq2-v1.tail.bin` | SHA-256 di intestazione e seconde metà dei 15.360 expert · `f5bff0b6450422b012b87f7f66daeb5e8ec41989fa2780b18c4bbcd804877929` |
+
+Sul nodo DiapoLinux, copiare le due [unità systemd](node/) in
+`/etc/systemd/system/`, eseguire `systemctl daemon-reload` e
+`systemctl enable --now media-muflo-2TBfast2.automount`. Il mount usa l'UUID
+`704c1ff8-df13-47f8-a53c-253e66734941`. Prima del primo avvio, verificare
+con `findmnt -T` il filesystem di destinazione e creare la directory del secondo
+file. Per rigenerarlo, eseguire il
+[costruttore della stessa revisione](https://github.com/moophlo/project-maya/blob/c944aadacca88e2e5f90a80b27682d201c20d00e/tools/ds4/expert_sidecar_tail.py)
+passandogli in ordine i due percorsi sul nodo della tabella. Occorrono circa
+66,1 GB liberi, più i metadati del filesystem. Il costruttore verifica i byte in
+rilettura prima di pubblicare il file. Il deployment monta il file in sola lettura
+con `hostPath.type: File`. All'avvio, cercare nel log del motore
+`expert sidecar second SSD active: two concurrent O_DIRECT reads per expert`.
+
+Con immagine, profilo iniziale, cache da 44 GB, otto lettori e massimo quattro draft
+uguali, le medie misurate sono state le seguenti.
+
+| Carico | Un SSD | Due SSD | Variazione |
+| --- | ---: | ---: | ---: |
+| Python a caldo, 1.024 token, finestra adattiva | 39,05 tok/s | 42,30 tok/s | +8,3% |
+| Python a caldo, 1.024 token, soglie fisse 0,50 e 0,20 | 38,89 tok/s | 44,96 tok/s | +15,6% |
+| Quattro richieste numeriche, politica adattiva, throughput aggregato | 33,14 tok/s | 35,93 tok/s | +8,4% |
+
+In produzione DSpark propone fino a quattro token. La politica adattiva sceglie
+quanti verificarne insieme in base alla confidenza e al costo di verifica misurato.
+Nel test a soglie fisse, per ogni richiesta `spec_min_p=0.50` richiedeva una
+confidenza di almeno 0,50 per token e `spec_cum=0.20` un prodotto delle
+confidenze di almeno 0,20 sul prefisso. In entrambi i casi DeepSeek verifica le
+proposte. Le prove a soglie fisse seguivano quelle adattive a cache più calda.
+Ogni percentuale confronta i dischi all'interno della stessa riga.
+
+## Verifica in produzione della revisione 31
+
+Il processo Maya sulla R9700 ha aperto in lettura diretta entrambi i file,
+su due dispositivi distinti montati in sola lettura. Tre richieste in streaming
+all'alias LiteLLM `coding` hanno generato 1.024 token ciascuna. Le velocità di
+decode provengono dal log del motore. I byte letti sono i contatori dei due
+dispositivi sull'intero nodo durante ciascuna richiesta.
+
+| Passaggio | Decode, tok/s | Durata lato client, s | GB letti sul primo SSD | GB letti sul secondo SSD |
+| --- | ---: | ---: | ---: | ---: |
+| Primo | 37,07 | 29,14 | 44,28 | 43,42 |
+| Caldo 1 | 43,55 | 24,57 | 31,98 | 31,63 |
+| Caldo 2 | 45,00 | 23,67 | 31,36 | 31,11 |
+
+Le due ripetizioni hanno riusato 71 token del prompt su 72. Media di decode a
+caldo **44,27 tok/s**. In una verifica separata, quattro richieste dirette
+simultanee al pod hanno restituito i quattro array di 100 interi attesi, a
+35,62 tok/s aggregati. Entrambe le prove usano la politica adattiva.
+
+## Riferimento storico della revisione 30 con un solo SSD
 
 Su HIP lo stesso binario e lo stesso profilo iniziale sono stati confrontati
 in ordine GGUF, sidecar, sidecar, GGUF. Le medie sul modulo Python a caldo

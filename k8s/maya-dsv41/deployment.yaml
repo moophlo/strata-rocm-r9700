@@ -19,7 +19,7 @@ spec:
       labels:
         app.kubernetes.io/name: maya-dsv41
       annotations:
-        maya.mufloland.it/source-commit: dd150d1f2c136c61dfe8b252c21eb9c3ed531aee
+        maya.mufloland.it/source-commit: c944aadacca88e2e5f90a80b27682d201c20d00e
         maya.mufloland.it/model-repository: AtomicChat/DeepSeek-V4.1-Flash-1017-Uncensored-GSQ-RCO-GGUF
         maya.mufloland.it/model-revision: 4f1d2f730cff977961db81789e81bfc0d3e6dd2e
     spec:
@@ -41,8 +41,8 @@ spec:
       terminationGracePeriodSeconds: 120
       containers:
         - name: maya
-          # GitHub Actions run 49233469006; published and verified on Docker Hub.
-          image: moophlo/strata-rocm-r9700@sha256:3c7c7ac0f09fcb430b4633a9f6e98e5f62adc0f0978336c3fa13c11f91c2d607
+          # GitHub Actions run 49341861490; published and verified on Docker Hub.
+          image: moophlo/strata-rocm-r9700@sha256:f02cd74e267653d3422bbe96c99d17f6bc6f9cdc6c7bbc19774629bb5db55b6c
           imagePullPolicy: IfNotPresent
           env:
             - name: API_KEY
@@ -68,6 +68,8 @@ spec:
               value: '1'
             - name: MAYA_DS4_STORE_SIDECAR
               value: /sidecars/atomicchat-iq2-v1.bin
+            - name: MAYA_DS4_STORE_SIDECAR_TAIL
+              value: /tails/atomicchat-iq2-v1.tail.bin
             - name: SSD_CACHE_GB
               value: '44'
             - name: RESERVE_MIB
@@ -138,6 +140,9 @@ spec:
             - name: sidecars
               mountPath: /sidecars
               readOnly: true
+            - name: sidecar-tail
+              mountPath: /tails/atomicchat-iq2-v1.tail.bin
+              readOnly: true
             - name: shm
               mountPath: /dev/shm
       volumes:
@@ -157,6 +162,10 @@ spec:
           hostPath:
             path: /media/muflo/2TBfast1/strata-cache/maya-dsv41-atomicchat/sidecars
             type: Directory
+        - name: sidecar-tail
+          hostPath:
+            path: /media/muflo/2TBfast2/strata-cache/maya-dsv41-atomicchat/sidecars/atomicchat-iq2-v1.tail.bin
+            type: File
         - name: shm
           emptyDir:
             medium: Memory

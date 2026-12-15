@@ -1,0 +1,9 @@
+[Unit]
+Description=Second Samsung 980 PRO on DiapoLinux
+
+[Mount]
+What=/dev/disk/by-uuid/704c1ff8-df13-47f8-a53c-253e66734941
+Where=/media/muflo/2TBfast2
+Type=ext4
+Options=rw,nosuid,nodev,noatime
+TimeoutSec=30s

@@ -1,0 +1,8 @@
+[Unit]
+Description=Mount DiapoLinux's second Samsung 980 PRO on access
+
+[Automount]
+Where=/media/muflo/2TBfast2
+
+[Install]
+WantedBy=local-fs.target

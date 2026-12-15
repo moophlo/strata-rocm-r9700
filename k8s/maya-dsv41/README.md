@@ -6,10 +6,10 @@ GSQ-RCO IQ2_XXS mixed weights, revision 4f1d2f730cff977961db81789e81bfc0d3e6dd2e
 Both weight directories remain read-only and old weights are retained.
 
 The deployment pins the tested Linux image at
-`moophlo/strata-rocm-r9700@sha256:3c7c7ac0f09fcb430b4633a9f6e98e5f62adc0f0978336c3fa13c11f91c2d607`.
-The native Maya build reads each routed expert into the compact RAM cache from one contiguous record on NVMe.
+`moophlo/strata-rocm-r9700@sha256:f02cd74e267653d3422bbe96c99d17f6bc6f9cdc6c7bbc19774629bb5db55b6c`.
+The native Maya build reads each routed expert into the compact RAM cache using two concurrent direct reads, one per Samsung 980 PRO.
 Production selects HIP with `MAYA_DS4_ROUTED_VULKAN=0`.
-[GitHub Actions build 49233469006](https://github.com/moophlo/strata-rocm-r9700/actions/runs/49233469006)
+[GitHub Actions build 49341861490](https://github.com/moophlo/strata-rocm-r9700/actions/runs/49341861490)
 
 The runtime preserves context 524288, four conversation slots, five experts per
 token, 24 CPU workers, 32 CPU quota, 54 GiB RAM limit, 44 GB expert RAM store,
@@ -17,11 +17,11 @@ DS4_STREAM=1 and an adaptive DSpark window of up to four drafts.
 The R9700 resource is product-specific and its expected PCI address is 0000:03:00.0.
 ComfyUI uses the RX7900XT and CPU Turbo remains disabled.
 
-HIP uses `MAYA_DS4_STORE_COMPACT=1` and reads the verified sidecar at
-`/sidecars/atomicchat-iq2-v1.bin` with `MAYA_DS4_STORE_SIDECAR`. Both sides of
-the comparison used 5,108 RAM cache slots with a 44 GB budget. On the controlled
-1,024-token Python test, warm decode averaged 39.22 tokens/s with the sidecar
-and 36.38 tokens/s with the original GGUF reads.
+The first drive holds the complete expert sidecar. The second holds the aligned
+second half of each expert. The pod mounts both read-only. With the production
+adaptive draft policy, the two-drive test averaged 42.30 decode tokens/s on
+the warm 1,024-token Python task, compared with 39.05 on one drive.
+See the node mount units and the instructions for recreating the second file in
 [Stable configuration and benchmark](STABLE-CONFIGURATION.md)
 
 The [official CPU calibration](OFFICIAL-CPU-CALIBRATION.md) selected 24 workers
