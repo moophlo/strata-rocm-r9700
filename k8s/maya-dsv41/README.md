@@ -1,9 +1,12 @@
 # Maya on the existing DeepSeek endpoint
 
 Maya uses the GitHub Actions image from `moophlo/strata-rocm-r9700`, pinned by
-digest after publication. Model: the existing AtomicChat uncensored 1017
-GSQ-RCO IQ2_XXS mixed weights, revision 4f1d2f730cff977961db81789e81bfc0d3e6dd2e.
-Both weight directories remain read-only and old weights are retained.
+digest after publication. The production checkpoint is AtomicChat DeepSeek V4.1
+Flash 1214 Uncensored, revision `4f0023f5b4b80535cbcd73b75e12c07b648fca89`.
+Six shards use GSQ-RCO IQ2_XXS. Shard 3 supplies both Engram tables in
+IQ4_NL from the IQ2_XS variant of the same revision. DSpark and the vision
+projector also come from 1214. The pod mounts the weights read-only and uses
+a dedicated production state directory. The 1017 data is retained on the node.
 
 The deployment pins the tested Linux image at
 `moophlo/strata-rocm-r9700@sha256:f02cd74e267653d3422bbe96c99d17f6bc6f9cdc6c7bbc19774629bb5db55b6c`.
@@ -18,8 +21,8 @@ The R9700 resource is product-specific and its expected PCI address is 0000:03:0
 ComfyUI uses the RX7900XT and CPU Turbo remains disabled.
 
 The first drive holds the complete expert sidecar. The second holds the aligned
-second half of each expert. The pod mounts both read-only. With the production
-adaptive draft policy, the two-drive test averaged 42.30 decode tokens/s on
+second half of each expert. The pod mounts both read-only. In the 1017 test, the
+adaptive draft policy on two drives averaged 42.30 decode tokens/s on
 the warm 1,024-token Python task, compared with 39.05 on one drive.
 See the node mount units and the instructions for recreating the second file in
 [Stable configuration and benchmark](STABLE-CONFIGURATION.md)
@@ -66,7 +69,7 @@ After the initial cutover, `kubectl apply -k k8s/maya-dsv41` maintains the Maya
 configuration. Its image contains all code; only weights and mutable state
 come from host paths.
 
-## Rollback
+## Historical rollback of the initial Strata-to-Maya cutover
 
 Scale `maya-dsv41` to zero and wait for its Pod to terminate. Restore the saved
 Service selectors and scale `strata-dsv41-trial` to one. The Strata image,

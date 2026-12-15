@@ -20,8 +20,8 @@ spec:
         app.kubernetes.io/name: maya-dsv41
       annotations:
         maya.mufloland.it/source-commit: c944aadacca88e2e5f90a80b27682d201c20d00e
-        maya.mufloland.it/model-repository: AtomicChat/DeepSeek-V4.1-Flash-1017-Uncensored-GSQ-RCO-GGUF
-        maya.mufloland.it/model-revision: 4f1d2f730cff977961db81789e81bfc0d3e6dd2e
+        maya.mufloland.it/model-repository: AtomicChat/DeepSeek-V4.1-Flash-1214-Uncensored-GSQ-RCO-GGUF
+        maya.mufloland.it/model-revision: 4f0023f5b4b80535cbcd73b75e12c07b648fca89
     spec:
       automountServiceAccountToken: false
       hostNetwork: false
@@ -67,9 +67,9 @@ spec:
             - name: MAYA_DS4_STORE_COMPACT
               value: '1'
             - name: MAYA_DS4_STORE_SIDECAR
-              value: /sidecars/atomicchat-iq2-v1.bin
+              value: /sidecars/1214-experts.bin
             - name: MAYA_DS4_STORE_SIDECAR_TAIL
-              value: /tails/atomicchat-iq2-v1.tail.bin
+              value: /tails/1214-experts.tail.bin
             - name: SSD_CACHE_GB
               value: '44'
             - name: RESERVE_MIB
@@ -129,43 +129,57 @@ spec:
             timeoutSeconds: 5
             failureThreshold: 10
           volumeMounts:
-            - name: data
-              mountPath: /data
-              readOnly: true
-            - name: stock
-              mountPath: /source
-              readOnly: true
             - name: state
               mountPath: /state
             - name: sidecars
               mountPath: /sidecars
               readOnly: true
             - name: sidecar-tail
-              mountPath: /tails/atomicchat-iq2-v1.tail.bin
+              mountPath: /tails/1214-experts.tail.bin
+              readOnly: true
+            - name: model
+              mountPath: /media/muflo/2TBfast1/strata-cache/maya-1214-atomicchat-4f0023f5/model
+              readOnly: true
+            - name: primary-files
+              mountPath: /media/muflo/2TBfast1/strata-cache/maya-1214-atomicchat-4f0023f5/files
+              readOnly: true
+            - name: secondary-files
+              mountPath: /media/muflo/2TBfast2/strata-cache/maya-1214-atomicchat-4f0023f5/files
+              readOnly: true
+            - name: components
+              mountPath: /media/muflo/2TBfast1/strata-cache/maya-1214-atomicchat-4f0023f5/components
               readOnly: true
             - name: shm
               mountPath: /dev/shm
       volumes:
-        - name: data
-          hostPath:
-            path: /media/muflo/2TBfast1/strata-cache/dsv41-atomicchat
-            type: Directory
-        - name: stock
-          hostPath:
-            path: /media/muflo/2TBfast1/strata-cache/dsv41
-            type: Directory
         - name: state
           hostPath:
-            path: /media/muflo/2TBfast1/strata-cache/maya-dsv41-atomicchat
-            type: DirectoryOrCreate
+            path: /media/muflo/2TBfast1/strata-cache/maya-1214-atomicchat-4f0023f5/stable
+            type: Directory
         - name: sidecars
           hostPath:
-            path: /media/muflo/2TBfast1/strata-cache/maya-dsv41-atomicchat/sidecars
+            path: /media/muflo/2TBfast1/strata-cache/maya-1214-atomicchat-4f0023f5/sidecars
             type: Directory
         - name: sidecar-tail
           hostPath:
-            path: /media/muflo/2TBfast2/strata-cache/maya-dsv41-atomicchat/sidecars/atomicchat-iq2-v1.tail.bin
+            path: /media/muflo/2TBfast2/strata-cache/maya-1214-atomicchat-4f0023f5/sidecars/1214-experts.tail.bin
             type: File
+        - name: model
+          hostPath:
+            path: /media/muflo/2TBfast1/strata-cache/maya-1214-atomicchat-4f0023f5/model
+            type: Directory
+        - name: primary-files
+          hostPath:
+            path: /media/muflo/2TBfast1/strata-cache/maya-1214-atomicchat-4f0023f5/files
+            type: Directory
+        - name: secondary-files
+          hostPath:
+            path: /media/muflo/2TBfast2/strata-cache/maya-1214-atomicchat-4f0023f5/files
+            type: Directory
+        - name: components
+          hostPath:
+            path: /media/muflo/2TBfast1/strata-cache/maya-1214-atomicchat-4f0023f5/components
+            type: Directory
         - name: shm
           emptyDir:
             medium: Memory

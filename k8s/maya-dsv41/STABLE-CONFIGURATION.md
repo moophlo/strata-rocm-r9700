@@ -10,16 +10,28 @@ delle tre matrici di ciascun layer e contiene 5.108 expert.
 - name: MAYA_DS4_STORE_COMPACT
   value: '1'
 - name: MAYA_DS4_STORE_SIDECAR
-  value: /sidecars/atomicchat-iq2-v1.bin
+  value: /sidecars/1214-experts.bin
 - name: MAYA_DS4_STORE_SIDECAR_TAIL
-  value: /tails/atomicchat-iq2-v1.tail.bin
+  value: /tails/1214-experts.tail.bin
 - name: SSD_CACHE_GB
   value: '44'
 ```
 
 La pipeline ha pubblicato l’immagine Docker Hub al digest
 `sha256:f02cd74e267653d3422bbe96c99d17f6bc6f9cdc6c7bbc19774629bb5db55b6c`.
-Il deployment usa i pesi AtomicChat 1017 GSQ-RCO IQ2_XXS mixed.
+Il deployment usa i pesi AtomicChat DeepSeek V4.1 Flash 1214 Uncensored.
+Gli shard 1, 2, 4, 5, 6 e 7 provengono dalla variante GSQ-RCO IQ2_XXS.
+Lo shard 3 della variante IQ2_XS contiene le due tabelle Engram IQ4_NL.
+DSpark e il proiettore visivo appartengono alla stessa revisione.
+[Checkpoint AtomicChat](https://huggingface.co/AtomicChat/DeepSeek-V4.1-Flash-1214-Uncensored-GSQ-RCO-GGUF/tree/4f0023f5b4b80535cbcd73b75e12c07b648fca89)
+
+Sul primo NVMe, nella directory `strata-cache/maya-1214-atomicchat-4f0023f5`,
+`stable/pack` è la copia di produzione del pack 1214 validato in `trial/pack`.
+Al primo avvio è stato copiato solo il pack, con profilo e tokenizer. Maya
+conserva gli slot delle nuove conversazioni e i log in `stable/`. I pesi
+e lo stato della 1017 sono conservati separatamente sul nodo. Il ripristino
+della 1017 richiede una decisione esplicita dell'operatore.
+
 [Commit della cache](https://github.com/moophlo/project-maya/commit/36c4c60fdfaab6efdfb3bb9d8854558edb83cb62) · [Lettore del sidecar](https://github.com/moophlo/project-maya/commit/dd150d1f2c136c61dfe8b252c21eb9c3ed531aee) · [Lettura su due SSD](https://github.com/moophlo/project-maya/commit/c944aadacca88e2e5f90a80b27682d201c20d00e) · [Build su GitHub Actions](https://github.com/moophlo/strata-rocm-r9700/actions/runs/49341861490)
 
 La R9700 è su PCI `0000:03:00.0`. Maya usa contesto 524288, quattro slot,
@@ -33,12 +45,12 @@ rispettivamente 104, 79 e 51 expert. La finestra adattiva usa
 
 Quando un expert manca in cache, Maya legge in parallelo la prima metà dal disco
 che contiene il sidecar completo e la seconda dal file sparso sull'altro NVMe.
-La lettura aggregata ricostruisce i byte originali. I pesi GGUF rimangono sul primo disco.
+La lettura aggregata ricostruisce i byte originali. Gli shard GGUF della 1214 sono distribuiti sui due NVMe. Le tabelle Engram risiedono sul primo disco.
 
 | File sul nodo | Percorso nel container | Controllo eseguito dal costruttore |
 | --- | --- | --- |
-| `/media/muflo/2TBfast1/strata-cache/maya-dsv41-atomicchat/sidecars/atomicchat-iq2-v1.bin` | `/sidecars/atomicchat-iq2-v1.bin` | SHA-256 del file completo · `3fc58de9983587b1cb4d042cfd262a801dada2290f9c1afb01662a4994c2582f` |
-| `/media/muflo/2TBfast2/strata-cache/maya-dsv41-atomicchat/sidecars/atomicchat-iq2-v1.tail.bin` | `/tails/atomicchat-iq2-v1.tail.bin` | SHA-256 di intestazione e seconde metà dei 15.360 expert · `f5bff0b6450422b012b87f7f66daeb5e8ec41989fa2780b18c4bbcd804877929` |
+| `/media/muflo/2TBfast1/strata-cache/maya-1214-atomicchat-4f0023f5/sidecars/1214-experts.bin` | `/sidecars/1214-experts.bin` | SHA-256 del file completo · `e15b8bbe3200e113411e80e1a985b7a3e685d7794454cd0e7d094c73dea60277` |
+| `/media/muflo/2TBfast2/strata-cache/maya-1214-atomicchat-4f0023f5/sidecars/1214-experts.tail.bin` | `/tails/1214-experts.tail.bin` | SHA-256 di intestazione e seconde metà dei 15.360 expert · `718f28b4e39e40c2bee21367390bf0b00f414b9c26b4af3623666b3db8edad32` |
 
 Sul nodo DiapoLinux, copiare le due [unità systemd](node/) in
 `/etc/systemd/system/`, eseguire `systemctl daemon-reload` e
@@ -53,8 +65,19 @@ rilettura prima di pubblicare il file. Il deployment monta il file in sola lettu
 con `hostPath.type: File`. All'avvio, cercare nel log del motore
 `expert sidecar second SSD active: two concurrent O_DIRECT reads per expert`.
 
-Con immagine, profilo iniziale, cache da 44 GB, otto lettori e massimo quattro draft
-uguali, le medie misurate sono state le seguenti.
+## Verifica in produzione della 1214, revisione 32
+
+Il processo Maya ha aperto tutti e nove i file referenziati dal pack 1214.
+Entrambi i file degli expert erano aperti con `O_DIRECT`, su dispositivi
+distinti, in sola lettura. Il motore ha precaricato 5.108 expert nella cache RAM.
+Una richiesta nuova tramite LiteLLM `coding` ha restituito HTTP 200 e il
+risultato atteso (23 × 17 = 391). Il log del nuovo pod ha registrato 36 token
+di prompt, tutti letti, e due token generati. Dashboard e metriche hanno
+risposto con HTTP 200.
+
+## Misure precedenti sul modello 1017
+
+Il confronto fra uno e due SSD sulla 1017 usava la stessa immagine, lo stesso profilo iniziale, 44 GB di cache, otto lettori e un massimo di quattro draft.
 
 | Carico | Un SSD | Due SSD | Variazione |
 | --- | ---: | ---: | ---: |
@@ -70,7 +93,7 @@ confidenze di almeno 0,20 sul prefisso. In entrambi i casi DeepSeek verifica le
 proposte. Le prove a soglie fisse seguivano quelle adattive a cache più calda.
 Ogni percentuale confronta i dischi all'interno della stessa riga.
 
-## Verifica in produzione della revisione 31
+## Verifica storica della 1017 in produzione, revisione 31
 
 Il processo Maya sulla R9700 ha aperto in lettura diretta entrambi i file,
 su due dispositivi distinti montati in sola lettura. Tre richieste in streaming
